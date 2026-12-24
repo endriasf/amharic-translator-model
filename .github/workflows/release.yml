@@ -1,0 +1,24 @@
+name: Release the model
+on:
+  workflow_dispatch:
+    inputs:
+      code: {description: "One-time transfer code", required: true}
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHA: 82b2c74b91d2f609e3661fd8433d18d3a707cb19536a2dc03ee3e01c47845b3d
+      CODE: ${{ inputs.code }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          curl -sSfL -o /tmp/runpodctl https://github.com/runpod/runpodctl/releases/latest/download/runpodctl-linux-amd64
+          chmod +x /tmp/runpodctl
+          /tmp/runpodctl receive "$CODE" > /dev/null
+          echo "$SHA  translator.gguf" | sha256sum -c
+          gh release create v1 translator.gguf -R "$GITHUB_REPOSITORY" --title "Amharic to English translator, version 1" \
+            --notes "The model used by Amharic Notes. 863 MB. SHA-256: $SHA. It makes mistakes: don't rely on it for medicines, health, legal or official text."
