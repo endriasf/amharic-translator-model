@@ -18,7 +18,13 @@ jobs:
           set -euo pipefail
           curl -sSfL -o /tmp/runpodctl https://github.com/runpod/runpodctl/releases/latest/download/runpodctl-linux-amd64
           chmod +x /tmp/runpodctl
-          /tmp/runpodctl receive "$CODE" > /dev/null
+          for try in 1 2 3 4 5 6; do
+            for end in "" -0 -1 -2 -3 -4 -5 -6 -7 -8 -9; do
+              if timeout 420 /tmp/runpodctl receive "$CODE$end" > /tmp/log 2>&1 && [ -s translator.gguf ]; then break 2; fi
+              echo "$end: $(tr '\r' '\n' < /tmp/log | tail -c 120)"
+            done
+            sleep 15
+          done
           echo "$SHA  translator.gguf" | sha256sum -c
           gh release create v1 translator.gguf -R "$GITHUB_REPOSITORY" --title "Amharic to English translator, version 1" \
             --notes "The model used by Amharic Notes. 863 MB. SHA-256: $SHA. It makes mistakes: don't rely on it for medicines, health, legal or official text."
